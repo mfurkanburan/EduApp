@@ -62,6 +62,7 @@ var app = builder.Build();
 using (IServiceScope scope = app.Services.CreateScope())
 {
     await IdentitySeed.SeedAsync(scope.ServiceProvider, builder.Configuration);
+    await AppDataSeed.SeedAsync(scope.ServiceProvider);
 }
 
 // Configure the HTTP request pipeline.
