@@ -241,6 +241,10 @@ public class EditLessonViewModel
     [StringLength(50000, ErrorMessage = "Ders içeriği izin verilen maksimum uzunluğu aşıyor.")]
     public string Content { get; set; } = "";
 
+    [Required(ErrorMessage = "Ders sırası gereklidir.")]
+    [Range(1, int.MaxValue, ErrorMessage = "Ders sırası 1 veya daha büyük olmalıdır.")]
+    public int Order { get; set; }
+
     public string? ExistingMaterialPath { get; set; }
     public IFormFile? MaterialFile { get; set; }
     public bool RemoveExistingMaterial { get; set; }

@@ -1,6 +1,7 @@
 using EduApp.Web.Data;
 using EduApp.Web.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace EduApp.Web.Services;
 
@@ -41,15 +42,30 @@ public class CurriculumService
 
     public async Task UpdateCourseSectionAsync(CourseSection courseSection)
     {
-        CourseSection? existingSection = await _context.CourseSections
-            .FirstOrDefaultAsync(existing => existing.Id == courseSection.Id);
+        List<CourseSection> sections = await _context.CourseSections
+            .Where(section => section.CourseId == courseSection.CourseId)
+            .OrderBy(section => section.Order)
+            .ThenBy(section => section.Id)
+            .ToListAsync();
+
+        CourseSection? existingSection = sections.FirstOrDefault(section => section.Id == courseSection.Id);
 
         if (existingSection is null) return;
 
         existingSection.Title = courseSection.Title;
-        existingSection.Order = courseSection.Order;
 
-        await _context.SaveChangesAsync();
+        if (existingSection.Order == courseSection.Order)
+        {
+            await _context.SaveChangesAsync();
+            return;
+        }
+
+        sections.Remove(existingSection);
+
+        int targetIndex = Math.Clamp(courseSection.Order - 1, 0, sections.Count);
+        sections.Insert(targetIndex, existingSection);
+
+        await SaveSectionOrderAsync(sections);
     }
 
     public async Task<bool> DeleteCourseSectionAsync(int id)
@@ -77,12 +93,29 @@ public class CurriculumService
             .ThenBy(section => section.Id)
             .ToListAsync();
 
+        if (sections.Count == 0) return;
+
+        await SaveSectionOrderAsync(sections);
+    }
+
+    private async Task SaveSectionOrderAsync(List<CourseSection> sections)
+    {
+        await using IDbContextTransaction transaction = await _context.Database.BeginTransactionAsync();
+
+        for (int i = 0; i < sections.Count; i++)
+        {
+            sections[i].Order = -(i + 1);
+        }
+
+        await _context.SaveChangesAsync();
+
         for (int i = 0; i < sections.Count; i++)
         {
             sections[i].Order = i + 1;
         }
 
         await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
     }
 
     // Lesson (Ders)
@@ -113,8 +146,13 @@ public class CurriculumService
 
     public async Task UpdateLessonAsync(Lesson lesson)
     {
-        Lesson? existingLesson = await _context.Lessons
-            .FirstOrDefaultAsync(l => l.Id == lesson.Id);
+        List<Lesson> lessons = await _context.Lessons
+            .Where(l => l.CourseSectionId == lesson.CourseSectionId)
+            .OrderBy(l => l.Order)
+            .ThenBy(l => l.Id)
+            .ToListAsync();
+
+        Lesson? existingLesson = lessons.FirstOrDefault(l => l.Id == lesson.Id);
 
         if (existingLesson is null) return;
 
@@ -122,7 +160,18 @@ public class CurriculumService
         existingLesson.Content = lesson.Content;
         existingLesson.MaterialPath = lesson.MaterialPath;
 
-        await _context.SaveChangesAsync();
+        if (existingLesson.Order == lesson.Order)
+        {
+            await _context.SaveChangesAsync();
+            return;
+        }
+
+        lessons.Remove(existingLesson);
+
+        int targetIndex = Math.Clamp(lesson.Order - 1, 0, lessons.Count);
+        lessons.Insert(targetIndex, existingLesson);
+
+        await SaveLessonOrderAsync(lessons);
     }
 
     public async Task<bool> DeleteLessonAsync(int id)
@@ -150,11 +199,28 @@ public class CurriculumService
             .ThenBy(lesson => lesson.Id)
             .ToListAsync();
 
+        if (lessons.Count == 0) return;
+
+        await SaveLessonOrderAsync(lessons);
+    }
+
+    private async Task SaveLessonOrderAsync(List<Lesson> lessons)
+    {
+        await using IDbContextTransaction transaction = await _context.Database.BeginTransactionAsync();
+
+        for (int i = 0; i < lessons.Count; i++)
+        {
+            lessons[i].Order = -(i + 1);
+        }
+
+        await _context.SaveChangesAsync();
+
         for (int i = 0; i < lessons.Count; i++)
         {
             lessons[i].Order = i + 1;
         }
 
         await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
     }
 }

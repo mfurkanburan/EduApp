@@ -127,6 +127,7 @@ public class LessonsController : Controller
             SectionTitle = lesson.CourseSection?.Title ?? "",
             Title = lesson.Title,
             Content = lesson.Content,
+            Order = lesson.Order,
             ExistingMaterialPath = lesson.MaterialPath
         };
 
@@ -185,8 +186,10 @@ public class LessonsController : Controller
         Lesson updatedLesson = new()
         {
             Id = existingLesson.Id,
+            CourseSectionId = existingLesson.CourseSectionId,
             Title = model.Title.Trim(),
             Content = sanitizedContent,
+            Order = model.Order,
             MaterialPath = materialFilePath
         };
 

@@ -127,7 +127,6 @@ public class CourseSectionsController : Controller
         };
 
         await _curriculumService.UpdateCourseSectionAsync(updatedSection);
-        await _curriculumService.ReorderCourseSectionsAsync(model.CourseId);
         
         return RedirectToAction("Details", "Courses", new { id = model.CourseId });
     }
