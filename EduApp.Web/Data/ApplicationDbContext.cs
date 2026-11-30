@@ -36,6 +36,15 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             .HasIndex(lesson => new { lesson.CourseSectionId, lesson.Order })
             .IsUnique();
 
+        modelBuilder.Entity<Lesson>(entity =>
+        {
+            entity.Property(lesson => lesson.Type)
+                .HasDefaultValue(LessonType.Text);
+
+            entity.Property(lesson => lesson.VideoUrl)
+                .HasMaxLength(500);
+        });
+
         modelBuilder.Entity<Course>()
             .HasMany(course => course.Requirements)
             .WithOne(requirement => requirement.Course)

@@ -98,6 +98,7 @@ public class LessonListItemViewModel
 {
     public int Id { get; set; }
     public string Title { get; set; } = "";
+    public LessonType Type { get; set; }
     public int Order { get; set; }
     public bool IsSelected { get; set; }
     public bool IsCompleted { get; set; }
@@ -107,8 +108,10 @@ public class SelectedLessonViewModel
 {
     public int Id { get; set; }
     public string Title { get; set; } = "";
+    public LessonType Type { get; set; }
     public string Content { get; set; } = "";
     public string? MaterialFilePath { get; set; }
+    public string? VideoUrl { get; set; }
     public int Order { get; set; }
     public string SectionTitle { get; set; } = "";
 }
@@ -214,15 +217,19 @@ public class CreateLessonViewModel
     public string CourseTitle { get; set; } = "";
     public string SectionTitle { get; set; } = "";
 
+    public LessonType Type { get; set; } = LessonType.Text;
+
     [Required(ErrorMessage = "Ders başlığı boş bırakılamaz.")]
     [StringLength(150, MinimumLength = 5, ErrorMessage = "Ders başlığı 5 ile 150 karakter arasında olmalıdır.")]
     public string Title { get; set; } = "";
 
-    [Required(ErrorMessage = "Ders içeriği boş bırakılamaz.")]
     [StringLength(50000, ErrorMessage = "Ders içeriği izin verilen maksimum uzunluğu aşıyor.")]
-    public string Content { get; set; } = "";
+    public string? Content { get; set; }
 
     public IFormFile? MaterialFile { get; set; }
+
+    [StringLength(500, ErrorMessage = "Video bağlantısı en fazla 500 karakter olabilir.")]
+    public string? VideoUrl { get; set; }
 }
 
 public class EditLessonViewModel
@@ -233,21 +240,24 @@ public class EditLessonViewModel
     public string CourseTitle { get; set; } = "";
     public string SectionTitle { get; set; } = "";
 
+    public LessonType Type { get; set; }
+
     [Required(ErrorMessage = "Ders başlığı boş bırakılamaz.")]
     [StringLength(150, MinimumLength = 5, ErrorMessage = "Ders başlığı 5 ile 150 karakter arasında olmalıdır.")]
     public string Title { get; set; } = "";
-
-    [Required(ErrorMessage = "Ders içeriği boş bırakılamaz.")]
-    [StringLength(50000, ErrorMessage = "Ders içeriği izin verilen maksimum uzunluğu aşıyor.")]
-    public string Content { get; set; } = "";
 
     [Required(ErrorMessage = "Ders sırası gereklidir.")]
     [Range(1, int.MaxValue, ErrorMessage = "Ders sırası 1 veya daha büyük olmalıdır.")]
     public int Order { get; set; }
 
+    [StringLength(50000, ErrorMessage = "Ders içeriği izin verilen maksimum uzunluğu aşıyor.")]
+    public string? Content { get; set; }
+
     public string? ExistingMaterialPath { get; set; }
     public IFormFile? MaterialFile { get; set; }
-    public bool RemoveExistingMaterial { get; set; }
+
+    [StringLength(500, ErrorMessage = "Video bağlantısı en fazla 500 karakter olabilir.")]
+    public string? VideoUrl { get; set; }
 }
 
 public class DeleteLessonViewModel

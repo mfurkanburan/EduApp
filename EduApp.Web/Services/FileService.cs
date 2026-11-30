@@ -42,9 +42,12 @@ public class FileService
         return null;
     }
 
-    public string? ValidateMaterial(IFormFile? file)
+    public string? ValidateMaterial(IFormFile? file, bool isRequired = false)
     {
-        if (file is null) return null;
+        if (file is null)
+        {
+            return isRequired ? "Ders materyali zorunludur." : null;
+        }
 
         if (file.Length == 0)
         {

@@ -1,7 +1,8 @@
 @model CreateLessonViewModel
 
 @{
-    ViewData["Title"] = "Yeni Ders Ekle";
+    string typeName = Model.Type.ToDisplayName();
+    ViewData["Title"] = $"Yeni {typeName} Ekle";
 }
 
 <section class="relative overflow-hidden bg-white border-2 border-gray-200 p-6 rounded-2xl max-w-4xl mx-auto">
@@ -27,10 +28,21 @@
             </div>
             <div>
                 <h2 class="text-2xl font-extrabold text-gray-900">
-                    Yeni Ders Ekle
+                    Yeni @typeName Ekle
                 </h2>
                 <div class="text-xs font-medium text-gray-500 max-w-sm mt-2">
-                    Yeni bir ders eklemek için aşağıdaki formu doldurun. Ders materyali yüklemek isteğe bağlıdır, ancak eklenmesi önerilir.
+                    @if (Model.Type == LessonType.Material)
+                    {
+                        @:Bölüme yeni bir ders materyali eklemek için başlık girip dosyanızı yükleyin.
+                    }
+                    else if (Model.Type == LessonType.Video)
+                    {
+                        @:Bölüme yeni bir video dersi eklemek için başlık ve YouTube bağlantısını girin.
+                    }
+                    else
+                    {
+                        @:Bölüme yeni bir ders eklemek için başlık ve ders içeriğini doldurun.
+                    }
                 </div>
             </div>
         </div>
@@ -46,40 +58,57 @@
             </div>
         </div>
 
-        <form id="lesson-form" asp-controller="Lessons" asp-action="Create" asp-route-sectionId="@Model.CourseSectionId" enctype="multipart/form-data" method="post" class="space-y-6">     
+        <form id="lesson-form" asp-controller="Lessons" asp-action="Create" asp-route-sectionId="@Model.CourseSectionId" enctype="multipart/form-data" method="post" class="space-y-6">
             <input type="hidden" asp-for="CourseSectionId" />
-            <input type="hidden" asp-for="CourseId" />       
+            <input type="hidden" asp-for="CourseId" />
+            <input type="hidden" asp-for="Type" />
 
             <div class="space-y-1.5">
-                <label asp-for="Title" class="block text-xs font-bold text-gray-700 uppercase tracking-wide">Ders Başlığı</label>
+                <label asp-for="Title" class="block text-xs font-bold text-gray-700 uppercase tracking-wide">@typeName Başlığı</label>
                 <input asp-for="Title" class="h-10 flex items-center w-full bg-gray-50 border-2 border-gray-200 rounded-xl text-sm font-medium focus:bg-white text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent" />
                 <span asp-validation-for="Title" class="text-xs text-rose-500"></span>
             </div>
 
-            <div class="space-y-1.5">
-                <label asp-for="Content" class="block text-xs font-bold text-gray-700 uppercase tracking-wide">Ders İçeriği</label>
-                <input type="hidden" asp-for="Content" id="lesson-content-input" />
-                <div>
-                    <div id="lesson-editor"></div>
+            @if (Model.Type == LessonType.Text)
+            {
+                <div class="space-y-1.5">
+                    <label asp-for="Content" class="block text-xs font-bold text-gray-700 uppercase tracking-wide">Ders İçeriği</label>
+                    <input type="hidden" asp-for="Content" id="lesson-content-input" />
+                    <div>
+                        <div id="lesson-editor"></div>
+                    </div>
+                    <span asp-validation-for="Content" id="lesson-editor-error" class="block text-xs text-rose-500"></span>
                 </div>
-                <span asp-validation-for="Content" id="lesson-editor-error" class="block text-xs text-rose-500"></span>
-            </div>
-
-            <div class="space-y-1.5">
-                <label asp-for="MaterialFile" class="block text-xs font-bold text-gray-700 uppercase tracking-wide">Ders Materyali</label>
-                <input asp-for="MaterialFile" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.zip" class="cursor-pointer block w-full bg-white border-2 border-gray-200 rounded-lg text-xs text-gray-500 placeholder:text-gray-400 focus:outline-hidden focus:border-indigo-500 focus:ring-0.5 focus:ring-indigo-500
-                        file:bg-indigo-50
-                        file:text-indigo-500
-                        file:font-bold
-                        file:uppercase
-                        file:cursor-pointer
-                        file:me-4
-                        file:py-3 file:px-4">
-                <p class="text-xs text-gray-500">
-                    İzin verilen dosya türleri: PDF, DOC, DOCX, PPT, PPTX ve ZIP.
-                </p>
-                <span asp-validation-for="MaterialFile" class="text-xs text-rose-500"></span>
-            </div>
+            }
+            else if (Model.Type == LessonType.Material)
+            {
+                <div class="space-y-1.5">
+                    <label asp-for="MaterialFile" class="block text-xs font-bold text-gray-700 uppercase tracking-wide">Ders Materyali</label>
+                    <input asp-for="MaterialFile" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.zip" class="cursor-pointer block w-full bg-white border-2 border-gray-200 rounded-lg text-xs text-gray-500 placeholder:text-gray-400 focus:outline-hidden focus:border-indigo-500 focus:ring-0.5 focus:ring-indigo-500
+                            file:bg-indigo-50
+                            file:text-indigo-500
+                            file:font-bold
+                            file:uppercase
+                            file:cursor-pointer
+                            file:me-4
+                            file:py-3 file:px-4">
+                    <p class="text-xs text-gray-500">
+                        İzin verilen dosya türleri: PDF, DOC, DOCX, PPT, PPTX ve ZIP (Maksimum 10 MB).
+                    </p>
+                    <span asp-validation-for="MaterialFile" class="text-xs text-rose-500"></span>
+                </div>
+            }
+            else if (Model.Type == LessonType.Video)
+            {
+                <div class="space-y-1.5">
+                    <label asp-for="VideoUrl" class="block text-xs font-bold text-gray-700 uppercase tracking-wide">YouTube Video Bağlantısı</label>
+                    <input asp-for="VideoUrl" type="url" placeholder="https://www.youtube.com/watch?v=..." class="h-10 flex items-center w-full bg-gray-50 border-2 border-gray-200 rounded-xl text-sm font-medium focus:bg-white text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent" />
+                    <p class="text-xs text-gray-500">
+                        YouTube izleme, paylaşım (youtu.be), Shorts veya embed bağlantısı yapıştırabilirsiniz.
+                    </p>
+                    <span asp-validation-for="VideoUrl" class="text-xs text-rose-500"></span>
+                </div>
+            }
 
             <div class="flex items-center justify-end gap-4 border-t-2 border-gray-200 pt-4 mb-0">
                 <a asp-controller="Courses" asp-action="Details" asp-route-id="@Model.CourseId" class="h-11 px-4 flex items-center justify-center bg-white border-2 border-b-4 text-sm active:border-b-2 border-gray-200 font-bold text-gray-500 rounded-xl shrink-0">
@@ -87,7 +116,7 @@
                 </a>
 
                 <button type="submit" class="h-11 px-6 flex items-center justify-center bg-indigo-500 border-2 border-b-4 text-sm cursor-pointer active:border-b-2 border-indigo-600 font-bold text-white rounded-xl">
-                    Yeni Ders Ekle
+                    Yeni @typeName Ekle
                 </button>
             </div>
         </form>
@@ -96,29 +125,35 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
-    <partial name="_QuillEditorPartial" />
 
-    <script>
-        initLessonEditor({
-            formId: 'lesson-form',
-            holderId: 'lesson-editor',
-            inputId: 'lesson-content-input',
-            errorId: 'lesson-editor-error'
-        });
+    @if (Model.Type == LessonType.Text)
+    {
+        <partial name="_QuillEditorPartial" />
+        <script>
+            initLessonEditor({
+                formId: 'lesson-form',
+                holderId: 'lesson-editor',
+                inputId: 'lesson-content-input',
+                errorId: 'lesson-editor-error'
+            });
+        </script>
+    }
+    else if (Model.Type == LessonType.Material)
+    {
+        <script>
+            const materialInput = document.querySelector('input[name="MaterialFile"]');
+            if (materialInput) {
+                materialInput.addEventListener('change', function () {
+                    const file = this.files[0];
+                    if (!file) return;
 
-        const materialInput = document.querySelector('input[name="MaterialFile"]');
-
-        materialInput.addEventListener('change', function () {
-            const file = this.files[0];
-
-            if (!file) return;
-
-            const maximumSize = 10 * 1024 * 1024;
-
-            if (file.size > maximumSize) {
-                alert('Dosya boyutu 10 MB\'yi geçemez.');
-                this.value = '';
+                    const maximumSize = 10 * 1024 * 1024;
+                    if (file.size > maximumSize) {
+                        alert('Dosya boyutu 10 MB\'yi geçemez.');
+                        this.value = '';
+                    }
+                });
             }
-        });
-    </script>
+        </script>
+    }
 }

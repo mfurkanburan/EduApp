@@ -215,6 +215,7 @@ public class CoursesController : Controller
                     {
                         Id = l.Id,
                         Title = l.Title,
+                        Type = l.Type,
                         Order = l.Order,
                         IsSelected = selectedLesson is not null && l.Id == selectedLesson.Id,
                         IsCompleted = courseProgress.CompletedLessonIds.Contains(l.Id)
@@ -229,8 +230,10 @@ public class CoursesController : Controller
         {
             Id = selectedLesson.Id,
             Title = selectedLesson.Title,
+            Type = selectedLesson.Type,
             Content = canAccessCourseContent ? selectedLesson.Content : "Bu dersin içeriğine erişim izniniz yok.",
             MaterialFilePath = canAccessCourseContent ? selectedLesson.MaterialPath : null,
+            VideoUrl = canAccessCourseContent ? selectedLesson.VideoUrl : null,
             Order = selectedLesson.Order,
             SectionTitle = selectedSection?.Title ?? "Bölüm bulunamadı"
         };

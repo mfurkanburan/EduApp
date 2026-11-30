@@ -159,6 +159,7 @@ public class CurriculumService
         existingLesson.Title = lesson.Title;
         existingLesson.Content = lesson.Content;
         existingLesson.MaterialPath = lesson.MaterialPath;
+        existingLesson.VideoUrl = lesson.VideoUrl;
 
         if (existingLesson.Order == lesson.Order)
         {

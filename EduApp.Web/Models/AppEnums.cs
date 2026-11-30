@@ -40,6 +40,27 @@ public static class CourseLevelExtensions
     }
 }
 
+public enum LessonType
+{
+    Text = 1,
+    Material = 2,
+    Video = 3
+}
+
+public static class LessonTypeExtensions
+{
+    public static string ToDisplayName(this LessonType type)
+    {
+        return type switch
+        {
+            LessonType.Text => "Ders",
+            LessonType.Material => "Materyal",
+            LessonType.Video => "Video",
+            _ => "Bilinmiyor"
+        };
+    }
+}
+
 public enum RegistrationRole
 {
     Student = 1,

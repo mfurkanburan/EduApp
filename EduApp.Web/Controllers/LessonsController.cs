@@ -23,7 +23,7 @@ public class LessonsController : Controller
     }
 
     [HttpGet("bolumler/{sectionId:int}/dersler/yeni")]
-    public async Task<IActionResult> Create(int sectionId)
+    public async Task<IActionResult> Create(int sectionId, LessonType type = LessonType.Text)
     {
         CourseSection? section = await _curriculumService.GetCourseSectionByIdAsync(sectionId);
 
@@ -33,12 +33,15 @@ public class LessonsController : Controller
 
         if (!User.CanManageCourse(section.Course)) return Forbid();
 
+        if (!Enum.IsDefined(type)) type = LessonType.Text;
+
         CreateLessonViewModel model = new()
         {
             CourseSectionId = section.Id,
             CourseId = section.CourseId,
             CourseTitle = section.Course?.Title ?? "",
-            SectionTitle = section.Title
+            SectionTitle = section.Title,
+            Type = type
         };
 
         return View(model);
@@ -53,7 +56,7 @@ public class LessonsController : Controller
         if (sectionId != model.CourseSectionId) return BadRequest();
 
         CourseSection? section = await _curriculumService
-                .GetCourseSectionByIdAsync(sectionId);
+            .GetCourseSectionByIdAsync(sectionId);
 
         if (section is null) return NotFound();
 
@@ -63,13 +66,35 @@ public class LessonsController : Controller
 
         if (section.CourseId != model.CourseId) return BadRequest();
 
-        string? materialFileError = _fileService.ValidateMaterial(model.MaterialFile);
-
-        string sanitizedContent = SanitizeLessonContent(model.Content);
-
-        if (materialFileError is not null)
+        if (!Enum.IsDefined(model.Type))
         {
-            ModelState.AddModelError(nameof(CreateLessonViewModel.MaterialFile), materialFileError);
+            ModelState.AddModelError(nameof(CreateLessonViewModel.Type), "Geçerli bir içerik türü seçiniz.");
+        }
+
+        string sanitizedContent = "";
+        string? videoEmbedUrl = null;
+
+        switch (model.Type)
+        {
+            case LessonType.Text:
+                sanitizedContent = SanitizeLessonContent(model.Content);
+                break;
+
+            case LessonType.Material:
+                string? materialFileError = _fileService.ValidateMaterial(model.MaterialFile, isRequired: true);
+                if (materialFileError is not null)
+                {
+                    ModelState.AddModelError(nameof(CreateLessonViewModel.MaterialFile), materialFileError);
+                }
+                break;
+
+            case LessonType.Video:
+                videoEmbedUrl = GetYouTubeEmbedUrl(model.VideoUrl);
+                if (videoEmbedUrl is null)
+                {
+                    ModelState.AddModelError(nameof(CreateLessonViewModel.VideoUrl), "Geçerli bir YouTube video bağlantısı giriniz.");
+                }
+                break;
         }
 
         if (!ModelState.IsValid)
@@ -79,15 +104,17 @@ public class LessonsController : Controller
             return View(model);
         }
 
-        string? materialFilePath = model.MaterialFile is not null
+        string? materialFilePath = model.Type == LessonType.Material && model.MaterialFile is not null
             ? await _fileService.SaveFileAsync(model.MaterialFile, "materials")
             : null;
 
         Lesson lesson = new()
         {
             Title = model.Title.Trim(),
+            Type = model.Type,
             Content = sanitizedContent,
             MaterialPath = materialFilePath,
+            VideoUrl = videoEmbedUrl,
             Order = await _curriculumService.GetNextOrderAsync(sectionId),
             CourseSectionId = sectionId
         };
@@ -125,10 +152,12 @@ public class LessonsController : Controller
             CourseId = lesson.CourseSection?.CourseId ?? 0,
             CourseTitle = lesson.CourseSection?.Course?.Title ?? "",
             SectionTitle = lesson.CourseSection?.Title ?? "",
+            Type = lesson.Type,
             Title = lesson.Title,
-            Content = lesson.Content,
             Order = lesson.Order,
-            ExistingMaterialPath = lesson.MaterialPath
+            Content = lesson.Content,
+            ExistingMaterialPath = lesson.MaterialPath,
+            VideoUrl = lesson.VideoUrl
         };
 
         return View(model);
@@ -152,13 +181,31 @@ public class LessonsController : Controller
 
         if (course.Id != model.CourseId) return BadRequest();
 
-        string? materialFileError = _fileService.ValidateMaterial(model.MaterialFile);
+        string sanitizedContent = "";
+        string? videoEmbedUrl = null;
 
-        string sanitizedContent = SanitizeLessonContent(model.Content);
-
-        if (materialFileError is not null)
+        switch (existingLesson.Type)
         {
-            ModelState.AddModelError(nameof(EditLessonViewModel.MaterialFile), materialFileError);
+            case LessonType.Text:
+                sanitizedContent = SanitizeLessonContent(model.Content);
+                break;
+
+            case LessonType.Material:
+                bool isFileRequired = string.IsNullOrWhiteSpace(existingLesson.MaterialPath);
+                string? materialFileError = _fileService.ValidateMaterial(model.MaterialFile, isRequired: isFileRequired);
+                if (materialFileError is not null)
+                {
+                    ModelState.AddModelError(nameof(EditLessonViewModel.MaterialFile), materialFileError);
+                }
+                break;
+
+            case LessonType.Video:
+                videoEmbedUrl = GetYouTubeEmbedUrl(model.VideoUrl);
+                if (videoEmbedUrl is null)
+                {
+                    ModelState.AddModelError(nameof(EditLessonViewModel.VideoUrl), "Geçerli bir YouTube video bağlantısı giriniz.");
+                }
+                break;
         }
 
         if (!ModelState.IsValid)
@@ -169,18 +216,12 @@ public class LessonsController : Controller
         }
 
         string? materialFilePath = existingLesson.MaterialPath;
-        
         string? newMaterialFilePath = null;
 
-        if (model.MaterialFile is not null)
+        if (existingLesson.Type == LessonType.Material && model.MaterialFile is not null)
         {
             newMaterialFilePath = await _fileService.SaveFileAsync(model.MaterialFile, "materials");
-
             materialFilePath = newMaterialFilePath;
-        }
-        else if (model.RemoveExistingMaterial)
-        {
-            materialFilePath = null;
         }
 
         Lesson updatedLesson = new()
@@ -188,18 +229,15 @@ public class LessonsController : Controller
             Id = existingLesson.Id,
             CourseSectionId = existingLesson.CourseSectionId,
             Title = model.Title.Trim(),
-            Content = sanitizedContent,
             Order = model.Order,
-            MaterialPath = materialFilePath
+            Content = sanitizedContent,
+            MaterialPath = materialFilePath,
+            VideoUrl = videoEmbedUrl
         };
 
         await _curriculumService.UpdateLessonAsync(updatedLesson);
 
-        if (model.MaterialFile is not null && existingLesson.MaterialPath != newMaterialFilePath)
-        {
-            _fileService.DeleteFile(existingLesson.MaterialPath, "materials");
-        }
-        else if (model.RemoveExistingMaterial)
+        if (existingLesson.Type == LessonType.Material && model.MaterialFile is not null && existingLesson.MaterialPath != newMaterialFilePath)
         {
             _fileService.DeleteFile(existingLesson.MaterialPath, "materials");
         }
@@ -213,6 +251,7 @@ public class LessonsController : Controller
         model.CourseId = existingLesson.CourseSection?.CourseId ?? 0;
         model.CourseTitle = existingLesson.CourseSection?.Course?.Title ?? "";
         model.SectionTitle = existingLesson.CourseSection?.Title ?? "";
+        model.Type = existingLesson.Type;
         model.ExistingMaterialPath = existingLesson.MaterialPath;
     }
 
@@ -283,5 +322,19 @@ public class LessonsController : Controller
         }
 
         return sanitized;
+    }
+
+    private static string? GetYouTubeEmbedUrl(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return null;
+
+        Match match = Regex.Match(
+            url.Trim(),
+            @"(?:youtube\.com/(?:watch\?(?:.*&)?v=|embed/|shorts/)|youtu\.be/)([a-zA-Z0-9_-]{11})",
+            RegexOptions.IgnoreCase);
+
+        return match.Success
+            ? $"https://www.youtube.com/embed/{match.Groups[1].Value}"
+            : null;
     }
 }
