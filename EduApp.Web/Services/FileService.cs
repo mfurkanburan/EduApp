@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.StaticFiles;
+
 namespace EduApp.Web.Services;
 
 public class FileService
@@ -102,5 +104,54 @@ public class FileService
         {
             File.Delete(physicalPath);
         }
+    }
+
+    public async Task<string> SavePrivateFileAsync(IFormFile file, string folder)
+    {
+        string ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+        string directory = Path.Combine(_environment.ContentRootPath, "Storage", folder);
+
+        Directory.CreateDirectory(directory);
+
+        string fileName = $"{Guid.NewGuid():N}{ext}";
+        string physicalPath = Path.Combine(directory, fileName);
+
+        await using FileStream stream = new(physicalPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        await file.CopyToAsync(stream);
+
+        return fileName;
+    }
+
+    public string? GetPrivateFilePath(string? storedFileName, string folder)
+    {
+        if (string.IsNullOrWhiteSpace(storedFileName)) return null;
+
+        string directory = Path.GetFullPath(Path.Combine(_environment.ContentRootPath, "Storage", folder));
+        string fileName = Path.GetFileName(storedFileName);
+
+        if (string.IsNullOrWhiteSpace(fileName)) return null;
+
+        string physicalPath = Path.GetFullPath(Path.Combine(directory, fileName));
+        if (!physicalPath.StartsWith(directory + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) return null;
+
+        return File.Exists(physicalPath) ? physicalPath : null;
+    }
+
+    public void DeletePrivateFile(string? storedFileName, string folder)
+    {
+        string? physicalPath = GetPrivateFilePath(storedFileName, folder);
+
+        if (physicalPath is not null)
+        {
+            File.Delete(physicalPath);
+        }
+    }
+
+    public string GetContentType(string filePath)
+    {
+        FileExtensionContentTypeProvider provider = new FileExtensionContentTypeProvider();
+        return provider.TryGetContentType(filePath, out string? contentType)
+            ? contentType
+            : "application/octet-stream";
     }
 }

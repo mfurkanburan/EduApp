@@ -5,23 +5,28 @@ using EduApp.Web.ViewModels;
 using Ganss.Xss;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace EduApp.Web.Controllers;
 
-[Authorize(Roles = ApplicationRoles.InstructorOrAdmin)]
+[Authorize]
 public class LessonsController : Controller
 {
     private readonly CurriculumService _curriculumService;
     private readonly FileService _fileService;
+    private readonly EnrollmentService _enrollmentService;
 
     public LessonsController(
         CurriculumService curriculumService,
-        FileService fileService)
+        FileService fileService,
+        EnrollmentService enrollmentService)
     {
         _curriculumService = curriculumService;
         _fileService = fileService;
+        _enrollmentService = enrollmentService;
     }
 
+    [Authorize(Roles = ApplicationRoles.InstructorOrAdmin)]
     [HttpGet("bolumler/{sectionId:int}/dersler/yeni")]
     public async Task<IActionResult> Create(int sectionId, LessonType type = LessonType.Text)
     {
@@ -47,6 +52,7 @@ public class LessonsController : Controller
         return View(model);
     }
 
+    [Authorize(Roles = ApplicationRoles.InstructorOrAdmin)]
     [HttpPost("bolumler/{sectionId:int}/dersler/yeni")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(
@@ -105,7 +111,7 @@ public class LessonsController : Controller
         }
 
         string? materialFilePath = model.Type == LessonType.Material && model.MaterialFile is not null
-            ? await _fileService.SaveFileAsync(model.MaterialFile, "materials")
+            ? await _fileService.SavePrivateFileAsync(model.MaterialFile, "materials")
             : null;
 
         Lesson lesson = new()
@@ -132,6 +138,7 @@ public class LessonsController : Controller
         model.SectionTitle = section.Title;
     }
 
+    [Authorize(Roles = ApplicationRoles.InstructorOrAdmin)]
     [HttpGet("dersler/{id:int}/duzenle")]
     public async Task<IActionResult> Edit(int id)
     {
@@ -163,6 +170,7 @@ public class LessonsController : Controller
         return View(model);
     }
 
+    [Authorize(Roles = ApplicationRoles.InstructorOrAdmin)]
     [HttpPost("dersler/{id:int}/duzenle")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(EditLessonViewModel model)
@@ -220,7 +228,7 @@ public class LessonsController : Controller
 
         if (existingLesson.Type == LessonType.Material && model.MaterialFile is not null)
         {
-            newMaterialFilePath = await _fileService.SaveFileAsync(model.MaterialFile, "materials");
+            newMaterialFilePath = await _fileService.SavePrivateFileAsync(model.MaterialFile, "materials");
             materialFilePath = newMaterialFilePath;
         }
 
@@ -239,7 +247,7 @@ public class LessonsController : Controller
 
         if (existingLesson.Type == LessonType.Material && model.MaterialFile is not null && existingLesson.MaterialPath != newMaterialFilePath)
         {
-            _fileService.DeleteFile(existingLesson.MaterialPath, "materials");
+            _fileService.DeletePrivateFile(existingLesson.MaterialPath, "materials");
         }
 
         return RedirectToAction("Details", "Courses", new { id = model.CourseId, lessonId = existingLesson.Id });
@@ -255,6 +263,7 @@ public class LessonsController : Controller
         model.ExistingMaterialPath = existingLesson.MaterialPath;
     }
 
+    [Authorize(Roles = ApplicationRoles.InstructorOrAdmin)]
     [HttpGet("dersler/{id:int}/sil")]
     public async Task<IActionResult> Delete(int id)
     {
@@ -282,6 +291,7 @@ public class LessonsController : Controller
         return View(model);
     }
 
+    [Authorize(Roles = ApplicationRoles.InstructorOrAdmin)]
     [HttpPost("dersler/{id:int}/sil")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(DeleteLessonViewModel model)
@@ -306,7 +316,7 @@ public class LessonsController : Controller
 
         if (!deleted) return NotFound();
 
-        _fileService.DeleteFile(materialPath, "materials");
+        _fileService.DeletePrivateFile(materialPath, "materials");
 
         return RedirectToAction("Details", "Courses", new { id = course.Id });
     }
@@ -336,5 +346,44 @@ public class LessonsController : Controller
         return match.Success
             ? $"https://www.youtube.com/embed/{match.Groups[1].Value}"
             : null;
+    }
+
+    [HttpGet("dersler/{id:int}/materyal")]
+    public async Task<IActionResult> Material(int id)
+    {
+        Lesson? lesson = await _curriculumService.GetLessonByIdAsync(id);
+
+        if (lesson is null || lesson.CourseSection?.Course is null || string.IsNullOrWhiteSpace(lesson.MaterialPath))
+        {
+            return NotFound();
+        }
+
+        Course course = lesson.CourseSection.Course;
+
+        if (!User.CanManageCourse(course))
+        {
+            string? currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            bool isEnrolled = User.IsInRole(ApplicationRoles.Student)
+                && !string.IsNullOrWhiteSpace(currentUserId)
+                && await _enrollmentService.IsEnrolledAsync(currentUserId, course.Id);
+
+            if (!isEnrolled) return Forbid();
+        }
+
+        string? physicalPath = _fileService.GetPrivateFilePath(lesson.MaterialPath, "materials");
+
+        if (physicalPath is null) return NotFound();
+
+        string contentType = _fileService.GetContentType(physicalPath);
+        string extension = Path.GetExtension(physicalPath).ToLowerInvariant();
+
+        Response.Headers.CacheControl = "private, no-store";
+
+        if (extension == ".pdf")
+        {
+            return PhysicalFile(physicalPath, contentType);
+        }
+
+        return PhysicalFile(physicalPath, contentType, Path.GetFileName(physicalPath));
     }
 }

@@ -446,7 +446,7 @@ public class CoursesController : Controller
 
         foreach (string materialPath in materialPaths)
         {
-            _fileService.DeleteFile(materialPath, "materials");
+            _fileService.DeletePrivateFile(materialPath, "materials");
         }
 
         return RedirectToAction(nameof(Index));
