@@ -97,5 +97,6 @@ Projenin geliştirme sürecinde öğrenme ve kod kalitesini artırma amacıyla a
 
 | Rol | Ad Soyad | E-posta | Parola |
 | :--- | :--- | :--- | :--- |
+| **Yönetici** *(User Secrets)* | EduApp Yönetici | `eduapp@teknomosfer.com` | `Admin1453` |
 | **Eğitmen** | Muhammed Furkan Buran | `egitmen@teknomosfer.com` | `Egitmen1453` |
 | **Öğrenci** | Burak Tuğra | `ogrenci@teknomosfer.com` | `Ogrenci1453` |
