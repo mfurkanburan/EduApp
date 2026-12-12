@@ -55,7 +55,6 @@ builder.Services.AddScoped<CourseService>();
 builder.Services.AddScoped<CurriculumService>();
 builder.Services.AddScoped<EnrollmentService>();
 builder.Services.AddScoped<ProfileService>();
-builder.Services.AddScoped<FileService>();
 
 var app = builder.Build();
 
