@@ -106,7 +106,7 @@ public class ProfileController : Controller
         return "Rol Bilinmiyor";
     }
 
-    [HttpGet("profil/düzenle")]
+    [HttpGet("profil/duzenle")]
     public async Task<IActionResult> Edit()
     {
         ApplicationUser? user = await _userManager.GetUserAsync(User);
@@ -124,7 +124,7 @@ public class ProfileController : Controller
         return View(model);
     }
 
-    [HttpPost("profil/düzenle")]
+    [HttpPost("profil/duzenle")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(EditProfileViewModel model)
     {
