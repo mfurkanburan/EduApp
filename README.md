@@ -1,3 +1,7 @@
+<p align="center">
+   <img width="100%" alt="EduApp Kapak Görseli" src="https://github.com/user-attachments/assets/9652a4e6-d467-46fa-a0c2-af12c5449e8f" />
+</p>
+
 # 🎓 EduApp
 
 EduApp, üniversite ortamında öğretim elemanlarının ders içeriklerini, videolarını ve materyallerini düzenli bir yapıda sunabileceği; öğrencilerin ise ilerlemelerini etkileşimli biçimde takip edebileceği bir **ASP.NET Core MVC** eğitim platformudur.
@@ -62,8 +66,8 @@ Projenin geliştirme sürecinde öğrenme ve kod kalitesini artırma amacıyla a
 
 1. Depoyu klonlayın ve proje dizinine geçin:
    ```bash
-   git clone https://github.com/mfurkanburan/EduApp.git
-   cd EduApp/EduApp.Web
+   git clone https://github.com/mfurkanburan/eduapp.git
+   cd eduapp/EduApp.Web
    ```
 
 2. Yönetici (Admin) hesabı için User Secrets bilgilerini tanımlayın:
